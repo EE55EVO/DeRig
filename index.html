@@ -58,7 +58,7 @@
 /* ===== EE55 SETTINGS =====
    Paste the web app link of the EE55 De-Rig Apps Script project between the quotes.
    Use the PUBLIC form: https://script.google.com/macros/s/.../exec  (no "/a/macros/evolutionservices.com/") */
-const EE55_API = 'PASTE_DERIG_SCRIPT_LINK_HERE';
+const EE55_API = 'https://script.google.com/macros/s/AKfycbwwF_mbx_VFXrdanHHDmRtvjCCSy_EZMtsM-k2wwKvOsxhNQ-pJ-XlpalNT-NYde5YH/exec';
 /* ========================= */
 window.google = { script: {} };
 Object.defineProperty(window.google.script, 'run', { get() {
@@ -76,6 +76,7 @@ const WORKING_WITH = ['Evolution', 'D+D', 'People'];
 const VEHICLE_TYPES = ['Pickup / Van', '3-ton truck', '7-ton truck', '10-ton truck', 'Flatbed trailer', '40ft Articulated Trailer', 'Low-bed trailer', 'Crane / Hiab truck'];
 const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 const OTHER = 'Other';
+const DERIG_DATE = '2026-12-02';
 const DRAFT_KEY = 'ee55-derig-draft-v1';
 
 const app = document.getElementById('app');
@@ -122,7 +123,7 @@ function selectIn(obj, key, list, placeholder, onchange) {
 }
 
 function vehicleOk(v) {
-  return pick(v.type, v.typeOther) && norm(v.plate) && pick(v.emirate, v.emirateOther) && norm(v.driver).length >= 2 && phoneOk(v.driverMobile) && v.date && v.time;
+  return pick(v.type, v.typeOther) && norm(v.plate) && pick(v.emirate, v.emirateOther) && norm(v.driver).length >= 2 && phoneOk(v.driverMobile);
 }
 function supplierOk() { return norm(S.supplier) && pick(S.withCo, S.withOther) && norm(S.contact) && phoneOk(S.contactMobile); }
 let countEl = null;
@@ -136,6 +137,7 @@ function render() {
   app.append(el('div', { class: 'card' },
     el('p', { class: 'kicker' }, 'Eid Al Etihad 55 (EE55) · ADNEC'),
     el('h1', {}, 'De-Rig Vehicle Details'),
+    el('p', { style: 'font-weight:600;font-size:19px;margin:4px 0 12px' }, 'De-rig date: Wednesday, 2 December 2026'),
     el('p', { class: 'sub' }, 'Please add every vehicle that will collect equipment during de-rig, so we can plan access, loading bays and time slots. Enter your company details once, then tap "+ Add vehicle" for each vehicle. The Evolution team will confirm your loading bay and time slot.')));
 
   const withOther = textIn(S, 'withOther', { placeholder: 'Company name' });
@@ -144,7 +146,7 @@ function render() {
   app.append(el('div', { class: 'card' }, el('h2', {}, 'Supplier details'),
     el('div', { class: 'grid' },
       field('Supplier company name', textIn(S, 'supplier', { autocomplete: 'organization' }), { bad: T && !norm(S.supplier) }),
-      field('Working with on EE55', selectIn(S, 'withCo', WORKING_WITH, 'Select…', () => { withBox.hidden = S.withCo !== OTHER; }), { bad: T && !S.withCo }),
+      field('Which company are you working with on EE55?', selectIn(S, 'withCo', WORKING_WITH, 'Select…', () => { withBox.hidden = S.withCo !== OTHER; }), { bad: T && !S.withCo }),
       withBox,
       field('Your name', textIn(S, 'contact', { autocomplete: 'name' }), { hint: '(contact person)', bad: T && !norm(S.contact) }),
       field('Your mobile number', textIn(S, 'contactMobile', { type: 'tel', inputmode: 'tel', placeholder: '+971 50 123 4567' }), { bad: T && !phoneOk(S.contactMobile) }))));
@@ -168,7 +170,7 @@ function vehicleCard(v, i) {
   const emOther = textIn(v, 'emirateOther', { placeholder: 'Country / emirate' });
   const emBox = field('Please specify', emOther, { bad: T && v.emirate === OTHER && !norm(v.emirateOther) }); emBox.hidden = v.emirate !== OTHER;
   const btns = el('div', { class: 'vbtns' },
-    el('button', { class: 'btn ghost small', type: 'button', title: 'Copy this vehicle’s type, date and time into a new vehicle', onclick: () => { const nv = Object.assign(blankV(), { type: v.type, typeOther: v.typeOther, emirate: v.emirate, emirateOther: v.emirateOther, date: v.date, time: v.time }); S.vehicles.splice(i + 1, 0, nv); saveDraft(); render(); } }, 'Duplicate'),
+    el('button', { class: 'btn ghost small', type: 'button', title: 'Copy this vehicle’s type and registration into a new vehicle', onclick: () => { const nv = Object.assign(blankV(), { type: v.type, typeOther: v.typeOther, emirate: v.emirate, emirateOther: v.emirateOther, date: v.date, time: v.time }); S.vehicles.splice(i + 1, 0, nv); saveDraft(); render(); } }, 'Duplicate'),
     S.vehicles.length > 1 ? el('button', { class: 'btn ghost small', type: 'button', onclick: () => { S.vehicles.splice(i, 1); saveDraft(); render(); } }, 'Remove') : null);
   return el('div', { 'data-i': String(i), class: 'vcard' + (T && !vehicleOk(v) ? ' bad-card' : ''), style: T && !vehicleOk(v) ? 'border-color:var(--bad)' : '' },
     el('div', { class: 'vhead' }, el('b', {}, 'Vehicle ' + (i + 1)), btns),
@@ -180,8 +182,6 @@ function vehicleCard(v, i) {
       emBox,
       field('Driver name', textIn(v, 'driver', { autocomplete: 'off' }), { hint: '(as per Emirates ID)', bad: T && norm(v.driver).length < 2 }),
       field('Driver mobile', textIn(v, 'driverMobile', { type: 'tel', inputmode: 'tel', placeholder: '+971 50 123 4567' }), { bad: T && !phoneOk(v.driverMobile) }),
-      field('De-rig date', textIn(v, 'date', { type: 'date' }), { bad: T && !v.date }),
-      field('Requested arrival time', textIn(v, 'time', { type: 'time' }), { bad: T && !v.time }),
       field('Notes', el('textarea', { oninput: e => { v.notes = e.target.value; saveDraft(); } }, v.notes || ''), { full: true, hint: '(optional)' })));
 }
 
@@ -197,7 +197,7 @@ function doSubmit() {
   S.err = ''; S.saving = true; render();
   const payload = {
     supplier: norm(S.supplier), withCo: pick(S.withCo, S.withOther), contact: norm(S.contact), contactMobile: norm(S.contactMobile),
-    vehicles: S.vehicles.map(v => ({ type: pick(v.type, v.typeOther), plate: norm(v.plate).toUpperCase(), emirate: pick(v.emirate, v.emirateOther), driver: norm(v.driver), driverMobile: norm(v.driverMobile), date: v.date, time: v.time, notes: norm(v.notes) }))
+    vehicles: S.vehicles.map(v => ({ type: pick(v.type, v.typeOther), plate: norm(v.plate).toUpperCase(), emirate: pick(v.emirate, v.emirateOther), driver: norm(v.driver), driverMobile: norm(v.driverMobile), date: DERIG_DATE, time: '', notes: norm(v.notes) }))
   };
   google.script.run
     .withSuccessHandler(res => { S.saving = false; S.res = Object.assign({}, res, { sent: payload }); S.step = 'done'; clearDraft(); render(); window.scrollTo(0, 0); })
@@ -209,13 +209,13 @@ function renderDone() {
   const r = S.res || {}, sent = r.sent || { vehicles: [] };
   const tick = el('div', { class: 'tick' });
   tick.innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#35833E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  const rows = sent.vehicles.map((v, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', {}, v.type), el('td', {}, v.plate), el('td', {}, v.driver), el('td', {}, fmtDate(v.date) + ', ' + v.time)));
+  const rows = sent.vehicles.map((v, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', {}, v.type), el('td', {}, v.plate), el('td', {}, v.driver), el('td', {}, v.emirate)));
   app.append(el('div', { class: 'card' }, el('div', { class: 'center' }, tick,
       el('h1', {}, 'Thank you'),
       el('p', { class: 'sub' }, r.count + (r.count === 1 ? ' vehicle has' : ' vehicles have') + ' been received for ' + sent.supplier + '. The Evolution team will confirm your loading bay and time slot.'),
       el('div', { class: 'ref' }, r.ref || ''),
       el('p', { class: 'sub', style: 'font-size:15px' }, 'Your reference · ' + (r.when || '') + '. Please take a screenshot for your records.')),
-    el('div', { class: 'tablewrap' }, el('table', { class: 'sum' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Type'), el('th', {}, 'Number'), el('th', {}, 'Driver'), el('th', {}, 'Date & time')), rows)),
+    el('div', { class: 'tablewrap' }, el('table', { class: 'sum' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Type'), el('th', {}, 'Number'), el('th', {}, 'Driver'), el('th', {}, 'Registration')), rows)),
     el('div', { class: 'actions' }, el('span', {}), el('button', { class: 'btn ghost', type: 'button', onclick: () => { S = { step: 'form', supplier: sent.supplier, withCo: WORKING_WITH.includes(sent.withCo) ? sent.withCo : OTHER, withOther: WORKING_WITH.includes(sent.withCo) ? '' : sent.withCo, contact: sent.contact, contactMobile: sent.contactMobile, vehicles: [blankV()], saving: false, tried: false, res: null }; render(); window.scrollTo(0, 0); } }, 'Add more vehicles'))));
 }
 
