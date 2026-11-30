@@ -75,14 +75,15 @@ Object.defineProperty(window.google.script, 'run', { get() {
 const WORKING_WITH = ['Evolution', 'D+D', 'People'];
 const VEHICLE_TYPES = ['Pickup / Van', '3-ton truck', '7-ton truck', '10-ton truck', 'Flatbed trailer', '40ft Articulated Trailer', 'Low-bed trailer', 'Crane / Hiab truck'];
 const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+const SUPPLIERS = ['ACTIVE CONTROL', 'ADNEC', 'AL LAITH', 'ARGA FZ LLC', 'BYRNE', 'CAPITAL CATERING', 'CLAIR INNOVATIONS', 'DONE+DUSTED', 'EVOLUTION', 'FLOW', 'LUXURY LOGISTICS', 'NATIONAL PROJECTS OFFICE', 'PEOPLE', 'PURPLE ROCK', 'QAMAR ABBAS CREW'];
 const OTHER = 'Other';
 const DERIG_DATE = '2026-12-02';
 const DRAFT_KEY = 'ee55-derig-draft-v1';
 
 const app = document.getElementById('app');
 const blankV = () => ({ type: '', typeOther: '', plate: '', emirate: '', emirateOther: '', driver: '', driverMobile: '', date: '', time: '', notes: '' });
-let S = { step: 'form', supplier: '', withCo: '', withOther: '', contact: '', contactMobile: '', vehicles: [blankV()], saving: false, tried: false, res: null };
-try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && Array.isArray(d.vehicles) && d.vehicles.length) Object.assign(S, d, { step: 'form', saving: false, tried: false, res: null }); } catch (e) {}
+let S = { step: 'form', supplier: '', supplierOther: '', withCo: '', withOther: '', contact: '', contactMobile: '', vehicles: [blankV()], saving: false, tried: false, res: null };
+try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && Array.isArray(d.vehicles) && d.vehicles.length) { Object.assign(S, d, { step: 'form', saving: false, tried: false, res: null }); if (S.supplier && S.supplier !== OTHER && !SUPPLIERS.includes(S.supplier)) { S.supplierOther = S.supplier; S.supplier = OTHER; } } } catch (e) {}
 function saveDraft() { try { const { step, saving, tried, res, ...d } = S; localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {} }
 function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 
@@ -125,7 +126,7 @@ function selectIn(obj, key, list, placeholder, onchange) {
 function vehicleOk(v) {
   return pick(v.type, v.typeOther) && norm(v.plate) && pick(v.emirate, v.emirateOther) && norm(v.driver).length >= 2 && phoneOk(v.driverMobile);
 }
-function supplierOk() { return norm(S.supplier) && pick(S.withCo, S.withOther) && norm(S.contact) && phoneOk(S.contactMobile); }
+function supplierOk() { return pick(S.supplier, S.supplierOther) && pick(S.withCo, S.withOther) && norm(S.contact) && phoneOk(S.contactMobile); }
 let countEl = null;
 function updCount() { if (countEl) { const n = S.vehicles.length; countEl.textContent = n + (n === 1 ? ' vehicle' : ' vehicles'); } }
 
@@ -140,12 +141,16 @@ function render() {
     el('p', { style: 'font-weight:600;font-size:19px;margin:4px 0 12px' }, 'De-rig date: Wednesday, 2 December 2026'),
     el('p', { class: 'sub' }, 'Please add every vehicle that will need to access the venue to collect materials and equipment during de-rig, to help us plan access. Enter your company details once, then tap "+ Add vehicle" if you have more than one vehicle coming. The Evolution team will confirm the arrival location and time.')));
 
+  const supOther = textIn(S, 'supplierOther', { placeholder: 'Your company name', autocomplete: 'organization' });
+  const supBox = field('Please specify', supOther, { bad: T && S.supplier === OTHER && !norm(S.supplierOther) });
+  supBox.hidden = S.supplier !== OTHER;
   const withOther = textIn(S, 'withOther', { placeholder: 'Company name' });
   const withBox = field('Please specify', withOther, { bad: T && S.withCo === OTHER && !norm(S.withOther) });
   withBox.hidden = S.withCo !== OTHER;
   app.append(el('div', { class: 'card' }, el('h2', {}, 'Supplier details'),
     el('div', { class: 'grid' },
-      field('Supplier company name', textIn(S, 'supplier', { autocomplete: 'organization' }), { bad: T && !norm(S.supplier) }),
+      field('Supplier company name', selectIn(S, 'supplier', SUPPLIERS, 'Select your company…', () => { supBox.hidden = S.supplier !== OTHER; }), { bad: T && !S.supplier }),
+      supBox,
       field('Which company are you working with on EE55?', selectIn(S, 'withCo', WORKING_WITH, 'Select…', () => { withBox.hidden = S.withCo !== OTHER; }), { bad: T && !S.withCo }),
       withBox,
       field('Your name', textIn(S, 'contact', { autocomplete: 'name' }), { hint: '(contact person)', bad: T && !norm(S.contact) }),
@@ -196,7 +201,7 @@ function doSubmit() {
   }
   S.err = ''; S.saving = true; render();
   const payload = {
-    supplier: norm(S.supplier), withCo: pick(S.withCo, S.withOther), contact: norm(S.contact), contactMobile: norm(S.contactMobile),
+    supplier: pick(S.supplier, S.supplierOther), withCo: pick(S.withCo, S.withOther), contact: norm(S.contact), contactMobile: norm(S.contactMobile),
     vehicles: S.vehicles.map(v => ({ type: pick(v.type, v.typeOther), plate: norm(v.plate).toUpperCase(), emirate: pick(v.emirate, v.emirateOther), driver: norm(v.driver), driverMobile: norm(v.driverMobile), date: DERIG_DATE, time: '', notes: norm(v.notes) }))
   };
   google.script.run
@@ -216,7 +221,7 @@ function renderDone() {
       el('div', { class: 'ref' }, r.ref || ''),
       el('p', { class: 'sub', style: 'font-size:15px' }, 'Your reference · ' + (r.when || '') + '. Please take a screenshot for your records.')),
     el('div', { class: 'tablewrap' }, el('table', { class: 'sum' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Type'), el('th', {}, 'Number'), el('th', {}, 'Driver'), el('th', {}, 'Registration')), rows)),
-    el('div', { class: 'actions' }, el('span', {}), el('button', { class: 'btn ghost', type: 'button', onclick: () => { S = { step: 'form', supplier: sent.supplier, withCo: WORKING_WITH.includes(sent.withCo) ? sent.withCo : OTHER, withOther: WORKING_WITH.includes(sent.withCo) ? '' : sent.withCo, contact: sent.contact, contactMobile: sent.contactMobile, vehicles: [blankV()], saving: false, tried: false, res: null }; render(); window.scrollTo(0, 0); } }, 'Add more vehicles'))));
+    el('div', { class: 'actions' }, el('span', {}), el('button', { class: 'btn ghost', type: 'button', onclick: () => { S = { step: 'form', supplier: SUPPLIERS.includes(sent.supplier) ? sent.supplier : OTHER, supplierOther: SUPPLIERS.includes(sent.supplier) ? '' : sent.supplier, withCo: WORKING_WITH.includes(sent.withCo) ? sent.withCo : OTHER, withOther: WORKING_WITH.includes(sent.withCo) ? '' : sent.withCo, contact: sent.contact, contactMobile: sent.contactMobile, vehicles: [blankV()], saving: false, tried: false, res: null }; render(); window.scrollTo(0, 0); } }, 'Add more vehicles'))));
 }
 
 render();
