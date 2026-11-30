@@ -138,7 +138,7 @@ function render() {
     el('p', { class: 'kicker' }, 'Eid Al Etihad 55 (EE55) · ADNEC'),
     el('h1', {}, 'De-Rig Vehicle Details'),
     el('p', { style: 'font-weight:600;font-size:19px;margin:4px 0 12px' }, 'De-rig date: Wednesday, 2 December 2026'),
-    el('p', { class: 'sub' }, 'Please add every vehicle that will collect equipment during de-rig, so we can plan access, loading bays and time slots. Enter your company details once, then tap "+ Add vehicle" for each vehicle. The Evolution team will confirm your loading bay and time slot.')));
+    el('p', { class: 'sub' }, 'Please add every vehicle that will need to access the venue to collect materials and equipment during de-rig, to help us plan access. Enter your company details once, then tap "+ Add vehicle" if you have more than one vehicle coming. The Evolution team will confirm the arrival location and time.')));
 
   const withOther = textIn(S, 'withOther', { placeholder: 'Company name' });
   const withBox = field('Please specify', withOther, { bad: T && S.withCo === OTHER && !norm(S.withOther) });
@@ -212,7 +212,7 @@ function renderDone() {
   const rows = sent.vehicles.map((v, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', {}, v.type), el('td', {}, v.plate), el('td', {}, v.driver), el('td', {}, v.emirate)));
   app.append(el('div', { class: 'card' }, el('div', { class: 'center' }, tick,
       el('h1', {}, 'Thank you'),
-      el('p', { class: 'sub' }, r.count + (r.count === 1 ? ' vehicle has' : ' vehicles have') + ' been received for ' + sent.supplier + '. The Evolution team will confirm your loading bay and time slot.'),
+      el('p', { class: 'sub' }, r.count + (r.count === 1 ? ' vehicle has' : ' vehicles have') + ' been received for ' + sent.supplier + '. The Evolution team will confirm the arrival location and time.'),
       el('div', { class: 'ref' }, r.ref || ''),
       el('p', { class: 'sub', style: 'font-size:15px' }, 'Your reference · ' + (r.when || '') + '. Please take a screenshot for your records.')),
     el('div', { class: 'tablewrap' }, el('table', { class: 'sum' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Type'), el('th', {}, 'Number'), el('th', {}, 'Driver'), el('th', {}, 'Registration')), rows)),
