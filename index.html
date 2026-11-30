@@ -72,10 +72,11 @@ Object.defineProperty(window.google.script, 'run', { get() {
 } });
 </script>
 <script>
-const WORKING_WITH = ['Evolution', 'D+D', 'People'];
+
 const VEHICLE_TYPES = ['Pickup / Van', '3-ton truck', '7-ton truck', '10-ton truck', 'Flatbed trailer', '40ft Articulated Trailer', 'Low-bed trailer', 'Crane / Hiab truck'];
 const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 const SUPPLIERS = ['ACTIVE CONTROL', 'ADNEC', 'AL LAITH', 'ARGA FZ LLC', 'BYRNE', 'CAPITAL CATERING', 'CLAIR INNOVATIONS', 'DONE+DUSTED', 'EVOLUTION', 'FLOW', 'LUXURY LOGISTICS', 'NATIONAL PROJECTS OFFICE', 'PEOPLE', 'PURPLE ROCK', 'QAMAR ABBAS CREW'];
+const WORKING_WITH = SUPPLIERS; // same company list as the supplier dropdown
 const OTHER = 'Other';
 const DERIG_DATE = '2026-12-02';
 const DRAFT_KEY = 'ee55-derig-draft-v1';
@@ -83,7 +84,7 @@ const DRAFT_KEY = 'ee55-derig-draft-v1';
 const app = document.getElementById('app');
 const blankV = () => ({ type: '', typeOther: '', plate: '', emirate: '', emirateOther: '', driver: '', driverMobile: '', date: '', time: '', notes: '' });
 let S = { step: 'form', supplier: '', supplierOther: '', withCo: '', withOther: '', contact: '', contactMobile: '', vehicles: [blankV()], saving: false, tried: false, res: null };
-try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && Array.isArray(d.vehicles) && d.vehicles.length) { Object.assign(S, d, { step: 'form', saving: false, tried: false, res: null }); if (S.supplier && S.supplier !== OTHER && !SUPPLIERS.includes(S.supplier)) { S.supplierOther = S.supplier; S.supplier = OTHER; } } } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && Array.isArray(d.vehicles) && d.vehicles.length) { Object.assign(S, d, { step: 'form', saving: false, tried: false, res: null }); if (S.supplier && S.supplier !== OTHER && !SUPPLIERS.includes(S.supplier)) { S.supplierOther = S.supplier; S.supplier = OTHER; } if (S.withCo && S.withCo !== OTHER && !WORKING_WITH.includes(S.withCo)) { S.withOther = S.withCo; S.withCo = OTHER; } } } catch (e) {}
 function saveDraft() { try { const { step, saving, tried, res, ...d } = S; localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {} }
 function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 
